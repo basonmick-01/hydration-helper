@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Water Intake Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap');
+        
+        * {
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+        
+        .display-font {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            min-height: 100vh;
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.5);
+        }
+        
+        .water-circle {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: conic-gradient(#0284c7 var(--progress), #e0f2fe var(--progress));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 20px 40px rgba(2, 132, 199, 0.15);
+        }
+        
+        .water-circle-inner {
+            width: 180px;
+            height: 180px;
+            background: #f0f9ff;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        
+        .water-cup {
+            width: 60px;
+            height: 80px;
+            background: #0284c7;
+            border-radius: 0 0 8px 8px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .water-cup:hover {
+            background: #0369a1;
+            transform: scale(1.05);
+        }
+        
+        .water-cup::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: -8px;
+            width: 76px;
+            height: 16px;
+            background: #0284c7;
+            border-radius: 8px 8px 0 0;
+        }
+        
+        .cup-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+            gap: 12px;
+        }
+        
+        .time-entry {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border-left: 4px solid #0284c7;
+        }
+        
+        .delete-btn {
+            width: 24px;
+            height: 24px;
+            background: #fee2e2;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #dc2626;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        
+        .delete-btn:hover {
+            background: #fecaca;
+        }
+        
+        .reminder-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            background: #dbeafe;
+            border-radius: 20px;
+            font-size: 14px;
+            color: #0369a1;
+            margin-top: 8px;
+        }
+        
+        .pulse {
+            animation: pulse-ring 2s infinite;
+        }
+        
+        @keyframes pulse-ring {
+            0% {
+                box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(2, 132, 199, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(2, 132, 199, 0);
+            }
+        }
+        
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="min-h-screen flex items-center justify-center p-4">
+        <div class="w-full max-w-2xl">
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <h1 class="display-font text-4xl font-bold text-slate-800 mb-2">HydroFlow</h1>
+                <p class="text-slate-600">Stay hydrated, stay healthy</p>
+            </div>
+            
+            <!-- Main Card -->
+            <div class="glass-effect rounded-3xl p-8 shadow-xl mb-6">
+                <!-- Daily Goal Section -->
+                <div class="text-center mb-8">
+                    <p class="text-slate-600 text-sm mb-4">TODAY'S GOAL</p>
+                    <div class="flex justify-center">
+                        <div class="water-circle" style="--progress: 0%">
+                            <div class="water-circle-inner">
+                                <span class="text-2xl font-bold text-slate-800" id="intake-ml">0</span>
+                                <span class="text-xs text-slate-600">of 2000 ml</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6 flex justify-center gap-3 flex-wrap">
+                        <button class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition text-sm font-medium" onclick="addWater(250)">250ml</button>
+                        <button class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition text-sm font-medium" onclick="addWater(500)">500ml</button>
+                        <button class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition text-sm font-medium" onclick="addWater(750)">750ml</button>
+                        <button class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition text-sm font-medium" onclick="addWater(1000)">1L</button>
+                    </div>
+                </div>
+                
+                <!-- Custom Input -->
+                <div class="mb-8 border-t pt-8">
+                    <p class="text-slate-700 text-sm font-medium mb-3">ADD CUSTOM AMOUNT</p>
+                    <div class="flex gap-3">
+                        <input type="number" id="custom-ml" placeholder="Enter ml" class="flex-1 px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500" min="0">
+                        <button class="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition font-medium" onclick="addCustomWater()">Add</button>
+                    </div>
+                </div>
+                
+                <!-- History -->
+                <div class="border-t pt-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <p class="text-slate-700 text-sm font-medium">TODAY'S LOG</p>
+                        <button class="text-xs text-red-600 hover:text-red-700" onclick="resetDay()">Reset</button>
+                    </div>
+                    <div id="history" class="space-y-2 max-h-48 overflow-y-auto">
+                        <p class="text-slate-400 text-sm text-center py-4">No water logged yet. Start hydrating!</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Reminder Settings -->
+            <div class="glass-effect rounded-3xl p-8 shadow-xl">
+                <h2 class="display-font text-xl font-bold text-slate-800 mb-4">HYDRATION REMINDERS</h2>
+                
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-slate-700 font-medium">Enable Reminders</p>
+                            <p class="text-xs text-slate-600 mt-1">Get notified every hour to drink water</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="reminder-toggle" class="sr-only peer" onchange="toggleReminders()">
+                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-500"></div>
+                        </label>
+                    </div>
+                    
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-6">
+                        <p class="text-sm text-blue-800 font-medium mb-2">💧 Hydration Tips</p>
+                        <ul class="text-xs text-blue-700 space-y-1">
+                            <li>• Drink water when you wake up</li>
+                            <li>• Keep a water bottle at your desk</li>
+                            <li>• Drink before, during, and after exercise</li>
+                            <li>• Listen to your body's thirst signals</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Status Badge -->
+            <div class="text-center mt-8">
+                <div id="status-msg" class="text-sm text-slate-600"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DAILY_GOAL = 2000;
+        const REMINDER_INTERVAL = 60 * 60 * 1000; // 1 hour in ms
+        
+        let waterIntake = [];
+        let reminderInterval = null;
+        
+        // Initialize
+        function init() {
+            loadData();
+            updateDisplay();
+            checkReminders();
+        }
+        
+        // Load data from localStorage
+        function loadData() {
+            const today = new Date().toDateString();
+            const stored = localStorage.getItem('waterTracker');
+            
+            if (stored) {
+                const data = JSON.parse(stored);
+                if (data.date === today) {
+                    waterIntake = data.intake;
+                } else {
+                    waterIntake = [];
+                    localStorage.setItem('waterTracker', JSON.stringify({ date: today, intake: [] }));
+                }
+            } else {
+                localStorage.setItem('waterTracker', JSON.stringify({ date: today, intake: [] }));
+            }
+        }
+        
+        // Save data to localStorage
+        function saveData() {
+            const today = new Date().toDateString();
+            localStorage.setItem('waterTracker', JSON.stringify({ 
+                date: today, 
+                intake: waterIntake 
+            }));
+        }
+        
+        // Add water
+        function addWater(ml) {
+            const now = new Date();
+            waterIntake.push({
+                ml: ml,
+                time: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+            });
+            saveData();
+            updateDisplay();
+            checkGoal();
+        }
+        
+        // Add custom water
+        function addCustomWater() {
+            const input = document.getElementById('custom-ml');
+            const ml = parseInt(input.value);
+            
+            if (ml && ml > 0) {
+                addWater(ml);
+                input.value = '';
+            }
+        }
+        
+        // Update display
+        function updateDisplay() {
+            const total = waterIntake.reduce((sum, entry) => sum + entry.ml, 0);
+            const percent = Math.min((total / DAILY_GOAL) * 100, 100);
+            
+            // Update progress circle
+            document.querySelector('.water-circle').style.setProperty('--progress', percent + '%');
+            document.getElementById('intake-ml').textContent = total;
+            
+            // Update history
+            const historyDiv = document.getElementById('history');
+            if (waterIntake.length === 0) {
+                historyDiv.innerHTML = '<p class="text-slate-400 text-sm text-center py-4">No water logged yet. Start hydrating!</p>';
+            } else {
+                historyDiv.innerHTML = waterIntake.map((entry, idx) => `
+                    <div class="time-entry slide-in">
+                        <div>
+                            <span class="font-medium text-slate-800">${entry.ml}ml</span>
+                            <span class="text-xs text-slate-600 ml-2">${entry.time}</span>
+                        </div>
+                        <button class="delete-btn" onclick="deleteEntry(${idx})">×</button>
+                    </div>
+                `).join('');
+            }
+            
+            // Update status
+            const statusMsg = document.getElementById('status-msg');
+            if (total >= DAILY_GOAL) {
+                statusMsg.innerHTML = '✓ Goal reached! You\'re hydrated.';
+                statusMsg.className = 'text-sm font-medium text-green-600';
+            } else {
+                const remaining = DAILY_GOAL - total;
+                statusMsg.innerHTML = `${remaining}ml to go`;
+                statusMsg.className = 'text-sm text-slate-600';
+            }
+        }
+        
+        // Delete entry
+        function deleteEntry(idx) {
+            waterIntake.splice(idx, 1);
+            saveData();
+            updateDisplay();
+        }
+        
+        // Reset day
+        function resetDay() {
+            if (confirm('Reset today\'s water intake?')) {
+                waterIntake = [];
+                saveData();
+                updateDisplay();
+            }
+        }
+        
+        // Check if goal is reached
+        function checkGoal() {
+            const total = waterIntake.reduce((sum, entry) => sum + entry.ml, 0);
+            if (total >= DAILY_GOAL) {
+                showNotification('🎉 Daily goal reached! Great job staying hydrated.');
+            }
+        }
+        
+        // Toggle reminders
+        function toggleReminders() {
+            const toggle = document.getElementById('reminder-toggle');
+            localStorage.setItem('remindersEnabled', toggle.checked);
+            
+            if (toggle.checked) {
+                startReminders();
+                showNotification('✓ Reminders enabled. You\'ll get hourly hydration alerts.');
+            } else {
+                stopReminders();
+            }
+        }
+        
+        // Start reminders
+        function startReminders() {
+            if (reminderInterval) clearInterval(reminderInterval);
+            
+            reminderInterval = setInterval(() => {
+                const enabled = localStorage.getItem('remindersEnabled') === 'true';
+                if (enabled) {
+                    const total = waterIntake.reduce((sum, entry) => sum + entry.ml, 0);
+                    if (total < DAILY_GOAL) {
+                        const remaining = DAILY_GOAL - total;
+                        showNotification(`💧 Time to hydrate! ${remaining}ml to reach your daily goal.`);
+                    }
+                }
+            }, REMINDER_INTERVAL);
+        }
+        
+        // Stop reminders
+        function stopReminders() {
+            if (reminderInterval) {
+                clearInterval(reminderInterval);
+                reminderInterval = null;
+            }
+        }
+        
+        // Check reminders setting
+        function checkReminders() {
+            const enabled = localStorage.getItem('remindersEnabled') === 'true';
+            document.getElementById('reminder-toggle').checked = enabled;
+            if (enabled) {
+                startReminders();
+            }
+        }
+        
+        // Show notification
+        function showNotification(message) {
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('HydroFlow', {
+                    body: message,
+                    icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="%230284c7"/></svg>'
+                });
+            } else if ('Notification' in window && Notification.permission !== 'denied') {
+                Notification.requestPermission().then(permission => {
+                    if (permission === 'granted') {
+                        new Notification('HydroFlow', {
+                            body: message,
+                            icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="%230284c7"/></svg>'
+                        });
+                    }
+                });
+            }
+        }
+        
+        // Request notification permission on load
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+        
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
